@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE Horology - Premium Watch Database</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'midnight': '#121826',
+                        'pewter': '#E8E8EA',
+                        'taupe': '#D8D2CB',
+                        'cognac': '#A38465',
+                        'oxblood': '#5E2B29'
+                    },
+                    fontFamily: {
+                        sans: ['"Inter"', 'sans-serif'],
+                        display: ['"Playfair Display"', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        .watch-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .watch-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08), 0 6px 6px rgba(0, 0, 0, 0.05);
+        }
+        .loading-spinner {
+            width: 22px;
+            height: 22px;
+            border: 2px solid rgba(168, 162, 152, 0.3);
+            border-radius: 50%;
+            border-top-color: #A38465;
+            animation: spin 0.8s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        .brand-pill {
+            transition: all 0.2s ease;
+        }
+        .brand-pill:hover {
+            background-color: #A38465;
+            color: white;
+        }
+        .brand-pill.active {
+            background-color: #A38465;
+            color: white;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #A38465;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-pewter text-midnight font-sans antialiased">
+    <header class="bg-midnight text-taupe sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-5">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-display font-medium tracking-tight">LUXE <span class="text-cognac">Horology</span></h1>
+                    <p class="text-xs md:text-sm opacity-75 mt-1">Curated Watch Database</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="hidden sm:inline-block bg-oxblood/10 text-oxblood text-xs px-3 py-1 rounded-full border border-oxblood/20">50 Models</span>
+                    <span class="bg-cognac/10 text-cognac text-xs px-3 py-1 rounded-full border border-cognac/20">Premium Collection</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Search Section -->
+        <section class="max-w-4xl mx-auto mb-12">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-white/50 backdrop-blur-sm bg-opacity-70">
+                <div class="flex flex-col">
+                    <div class="relative mb-4">
+                        <label for="searchInput" class="block text-sm font-medium text-midnight/70 mb-1">Discover Timepieces</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-midnight/40" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path>
+                                </svg>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="searchInput" 
+                                placeholder="Search by brand, model, reference or details..."
+                                class="pl-10 pr-4 py-3 w-full border border-midnight/10 rounded-lg focus:outline-none focus:ring-1 focus:ring-cognac focus:border-cognac text-midnight/80 bg-white/70 font-medium"
+                                autocomplete="off"
+                            >
+                            <div class="absolute right-0 flex space-x-2 items-center pr-2" style="top: 50%; transform: translateY(-50%);">
+                                <span id="resultsCount" class="text-xs text-midnight/40 hidden sm:block">50 watches</span>
+                                <button 
+                                    id="clearSearch" 
+                                    class="text-xs text-cognac font-medium hover:text-oxblood transition-colors hidden"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Brand Filter Pills -->
+                    <div class="flex flex-wrap gap-2 mb-4" id="brandFilters">
+                        <button class="brand-pill active text-xs px-3 py-1 rounded-full bg-cognac text-white" data-brand="all">
+                            All Brands
+                        </button>
+                        <!-- Brand filters will be added dynamically -->
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <button 
+                            id="searchButton" 
+                            class="bg-cognac hover:bg-oxblood text-white px-5 py-2.5 rounded-lg transition-colors flex items-center justify-center min-w-[120px] hover:shadow-md"
+                        >
+                            <span id="searchText">Search</span>
+                            <span id="loadingSpinner" class="ml-2 hidden">
+                                <span class="loading-spinner"></span>
+                            </span>
+                        </button>
+                        <span id="watchCount" class="text-sm text-midnight/60">Showing 50 of 50 watches</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Watch Grid -->
+        <section>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="watchContainer">
+                <!-- Watches will be loaded here -->
+                <div class="col-span-3 text-center py-20">
+                    <div class="inline-flex items-center justify-center">
+                        <span class="loading-spinner mr-3"></span>
+                        <span class="text-midnight/60">Loading luxury collection...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-midnight text-taupe/80 py-12 mt-16 border-t border-taupe/10">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="font-display text-lg text-white mb-3">LUXE Horology</h3>
+                    <p class="text-sm">Curating the world's finest timepieces since 2023</p>
+                </div>
+                <div>
+                    <h4 class="text-white/90 text-sm font-medium mb-3">Collections</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="#" class="hover:text-cognac transition-colors">Dress Watches</a></li>
+                        <li><a href="#" class="hover:text-cognac transition-colors">Dive Watches</a></li>
+                        <li><a href="#" class="hover:text-cognac transition-colors">Chronographs</a></li>
+                        <li><a href="#" class="hover:text-cognac transition-colors">Limited Editions</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white/90 text-sm font-medium mb-3">Data Information</h4>
+                    <p class="text-xs text-taupe/60 mb-2">Database updated: July 2023</p>
+                    <p class="text-xs text-taupe/60">Powered by WASCHA technology</p>
+                </div>
+            </div>
+            <div class="border-t border-taupe/10 mt-8 pt-6 flex justify-between items-center">
+                <p class="text-xs text-taupe/50">© 2023 LUXE Horology. All watch data collected from public sources.</p>
+                <button id="toTop" class="text-taupe/50 hover:text-cognac transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Premium luxury watch database with enhanced details
+        const watchDatabase = [
+            { id: 1, name: "Daytona", brand: "Rolex", ref: "116500LN", price: "$28,800", 
+              details: "Cerachrom bezel, black dial, chronograph movement. 40mm case diameter.", 
+              type: "Chronograph", material: "Stainless Steel", link: "#" },
+            { id: 2, name: "Nautilus", brand: "Patek Philippe", ref: "5711/1A", price: "$34,890", 
+              details: "Blue horizontal embossed dial, 40mm case. Date display with superluminova.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 3, name: "Royal Oak", brand: "Audemars Piguet", ref: "15500ST", price: "$21,700", 
+              details: "Blue 'Grande Tapisserie' dial, 41mm case with brushed/polished finishing.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 4, name: "RM 011", brand: "Richard Mille", ref: "RM 011", price: "$180,000", 
+              details: "Flyback chronograph with annual calendar, skeletonized movement.", 
+              type: "Racing", material: "Titanium", link: "#" },
+            { id: 5, name: "Overseas", brand: "Vacheron Constantin", ref: "4500V", price: "$22,900", 
+              details: "Blue dial with superluminova, interchangeable strap system.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 6, name: "Submariner", brand: "Rolex", ref: "126610LN", price: "$9,100", 
+              details: "Black dial, ceramic bezel, 41mm case. 300m water resistance.", 
+              type: "Dive", material: "Stainless Steel", link: "#" },
+            { id: 7, name: "Aquanaut", brand: "Patek Philippe", ref: "5167A", price: "$21,000", 
+              details: "Tropical composite strap, black dial with embossed pattern.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 8, name: "Royal Oak Offshore", brand: "Audemars Piguet", ref: "26401RO", price: "$53,900", 
+              details: "Black ceramic bezel, forged carbon case, chronograph.", 
+              type: "Sports", material: "Rose Gold", link: "#" },
+            { id: 9, name: "Chronomètre Bleu", brand: "F.P. Journe", ref: "CB", price: "$45,000", 
+              details: "Tantalum case with blue gold dial, manually wound movement.", 
+              type: "Dress", material: "Tantalum", link: "#" },
+            { id: 10, name: "GMT-Master II", brand: "Rolex", ref: "126710BLRO", price: "$10,700", 
+              details: "Pepsi bezel, Jubilee bracelet, independently adjustable GMT hand.", 
+              type: "GMT", material: "Stainless Steel", link: "#" },
+            { id: 11, name: "World Time", brand: "Patek Philippe", ref: "5231J", price: "$42,500", 
+              details: "Cloisonné enamel dial depicting Americas, automatic movement.", 
+              type: "World Time", material: "Yellow Gold", link: "#" },
+            { id: 12, name: "Code 11.59", brand: "Audemars Piguet", ref: "15210OR", price: "$29,300", 
+              details: "Smoked burgundy dial, octagonal middle case, ultrathin.", 
+              type: "Dress", material: "Rose Gold", link: "#" },
+            { id: 13, name: "Lange 1", brand: "A. Lange & Söhne", ref: "191.032", price: "$37,800", 
+              details: "Hand-engraved balance cock, distinctive outsize date display.", 
+              type: "Dress", material: "Platinum", link: "#" },
+            { id: 14, name: "Sky-Dweller", brand: "Rolex", ref: "326934", price: "$14,800", 
+              details: "Annual calendar with Ring Command system, 42mm case.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 15, name: "Reverso Tribute", brand: "Jaeger-LeCoultre", ref: "Q3908480", price: "$10,700", 
+              details: "Duoface design with day/night indication, 45.6x27.4mm case.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 16, name: "Datejust", brand: "Rolex", ref: "126331", price: "$14,750", 
+              details: "Everose gold and steel, champagne dial with diamond markers.", 
+              type: "Dress", material: "Two-Tone", link: "#" },
+            { id: 17, name: "Classique", brand: "Breguet", ref: "7147", price: "$24,700", 
+              details: "Grande seconde display, hand-guilloché silvered gold dial.", 
+              type: "Dress", material: "White Gold", link: "#" },
+            { id: 18, name: "Big Bang", brand: "Hublot", ref: "301.SX.1170.RX", price: "$16,900", 
+              details: "Skeletonized dial with microblasted titanium case, 45mm.", 
+              type: "Sports", material: "Titanium", link: "#" },
+            { id: 19, name: "Speedmaster", brand: "Omega", ref: "310.30.42.50.01.001", price: "$6,350", 
+              details: "Moonwatch with hesalite crystal, manual wind movement.", 
+              type: "Chronograph", material: "Stainless Steel", link: "#" },
+            { id: 20, name: "Royal Oak", brand: "Audemars Piguet", ref: "15400ST", price: "$19,900", 
+              details: "Blue Tapisserie dial, 41mm case, integrated bracelet.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 21, name: "Day-Date", brand: "Rolex", ref: "228235", price: "$45,550", 
+              details: "Rose gold case with olive green dial, President bracelet.", 
+              type: "Dress", material: "Rose Gold", link: "#" },
+            { id: 22, name: "Portugieser", brand: "IWC", ref: "IW500705", price: "$12,400", 
+              details: "Automatic with 7-day power reserve, 42.3mm case.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 23, name: "Luminor", brand: "Panerai", ref: "PAM01312", price: "$8,700", 
+              details: "Blue sandwich dial, 44mm Luminor case, crown protection.", 
+              type: "Dive", material: "Stainless Steel", link: "#" },
+            { id: 24, name: "Tank", brand: "Cartier", ref: "WSTA0028", price: "$3,600", 
+              details: "Large model, silvered dial with blue steel hands.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 25, name: "Fifty Fathoms", brand: "Blancpain", ref: "5015-12B40-O52A", price: "$13,500", 
+              details: "Blue dial with luminescent markers, unidirectional bezel.", 
+              type: "Dive", material: "Stainless Steel", link: "#" },
+            { id: 26, name: "El Primero", brand: "Zenith", ref: "03.2080.400/69.C496", price: "$8,900", 
+              details: "High-frequency chronograph with 50-hour power reserve.", 
+              type: "Chronograph", material: "Stainless Steel", link: "#" },
+            { id: 27, name: "Master Control", brand: "Jaeger-LeCoultre", ref: "1548530", price: "$8,250", 
+              details: "Date display, power reserve indicator, silvered dial.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 28, name: "Laureato", brand: "Girard-Perregaux", ref: "81010-11-131-11A", price: "$11,200", 
+              details: "Blue Clous de Paris dial, 42mm case, integrated bracelet.", 
+              type: "Sports", material: "Stainless Steel", link: "#" },
+            { id: 29, name: "Defy", brand: "Zenith", ref: "95.9000.670/51.M9000", price: "$18,500", 
+              details: "Skeletonized dial with star-shaped bridge, 41mm case.", 
+              type: "Sports", material: "Titanium", link: "#" },
+            { id: 30, name: "Patrimony", brand: "Vacheron Constantin", ref: "85180/000G-9230", price: "$29,500", 
+              details: "Ultra-thin automatic movement, silvered opaline dial.", 
+              type: "Dress", material: "White Gold", link: "#" },
+            { id: 31, name: "Thin-o-matic", brand: "Baume & Mercier", ref: "10512", price: "$2,300", 
+              details: "Silver sunburst dial, ultra-thin automatic movement.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 32, name: "Metiers d'Art", brand: "Vacheron Constantin", ref: "86073/000P-9661", price: "$89,500", 
+              details: "Hand-engraved and enameled dial, perpetual calendar.", 
+              type: "Dress", material: "Platinum", link: "#" },
+            { id: 33, name: "Octo Finissimo", brand: "Bulgari", ref: "102713", price: "$13,500", 
+              details: "Ultra-thin automatic, sandblasted titanium case.", 
+              type: "Dress", material: "Titanium", link: "#" },
+            { id: 34, name: "Serpenti", brand: "Bulgari", ref: "101816", price: "$8,900", 
+              details: "Tubogas bracelet, black lacquered dial, quartz movement.", 
+              type: "Jewelry", material: "Rose Gold", link: "#" },
+            { id: 35, name: "Altiplano", brand: "Piaget", ref: "G0A38130", price: "$23,600", 
+              details: "Ultra-thin hand-wound movement, blue dial with sunburst finish.", 
+              type: "Dress", material: "White Gold", link: "#" },
+            { id: 36, name: "Tonda", brand: "Parmigiani Fleurier", ref: "PFC288-1102401-HA1441", price: "$24,800", 
+              details: "Micro-rotor movement, hobnail guilloché dial.", 
+              type: "Dress", material: "Rose Gold", link: "#" },
+            { id: 37, name: "Clifton", brand: "Baume & Mercier", ref: "10057", price: "$2,650", 
+              details: "Power reserve indicator, silvered dial with guilloché center.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 38, name: "Spirit", brand: "Longines", ref: "L3.810.4.93.6", price: "$2,700", 
+              details: "Blue sunray dial, automatic movement with silicon balance spring.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 39, name: "1858", brand: "Montblanc", ref: "125783", price: "$4,650", 
+              details: "Blue dial with vintage luminescence, bronze case.", 
+              type: "Sports", material: "Bronze", link: "#" },
+            { id: 40, name: "Big Pilot", brand: "IWC", ref: "IW501004", price: "$12,700", 
+              details: "46mm case, 7-day power reserve, black dial with luminescent markers.", 
+              type: "Pilot", material: "Stainless Steel", link: "#" },
+            { id: 41, name: "Black Bay", brand: "Tudor", ref: "79230B", price: "$3,750", 
+              details: "Steel bracelet, black dial, in-house chronograph movement.", 
+              type: "Dive", material: "Stainless Steel", link: "#" },
+            { id: 42, name: "Ultra Thin", brand: "Jaeger-LeCoultre", ref: "1348420", price: "$7,100", 
+              details: "7.8mm thickness, automatic movement, silver sunray dial.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 43, name: "Heritage", brand: "Omega", ref: "511.12.38.20.02.001", price: "$4,400", 
+              details: "Vertical teak dial, bronze gold case, Master Chronometer.", 
+              type: "Dress", material: "Bronze Gold", link: "#" },
+            { id: 44, name: "Master Calendar", brand: "Jaeger-LeCoultre", ref: "1552520", price: "$8,900", 
+              details: "Month, day and date displays, moonphase complication.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 45, name: "Altiplano Tourbillon", brand: "Piaget", ref: "G0A44035", price: "$71,500", 
+              details: "Ultra-thin flying tourbillon, engraved movement bridges.", 
+              type: "Complication", material: "White Gold", link: "#" },
+            { id: 46, name: "Diver", brand: "Rolex", ref: "116660", price: "$13,150", 
+              details: "Deepsea model with Ringlock system, helium escape valve.", 
+              type: "Dive", material: "Stainless Steel", link: "#" },
+            { id: 47, name: "Classic Fusion", brand: "Hublot", ref: "511.NX.1170.RX", price: "$7,500", 
+              details: "Satin-finished titanium case, skeletonized dial.", 
+              type: "Sports", material: "Titanium", link: "#" },
+            { id: 48, name: "Carrera", brand: "TAG Heuer", ref: "CBN201A.BA0642", price: "$6,250", 
+              details: "Tourbillon chronograph, skeletonized dial.", 
+              type: "Chronograph", material: "Stainless Steel", link: "#" },
+            { id: 49, name: "Portofino", brand: "IWC", ref: "IW459006", price: "$13,400", 
+              details: "Perpetual calendar with moonphase display, 44mm case.", 
+              type: "Dress", material: "Stainless Steel", link: "#" },
+            { id: 50, name: "Datograph", brand: "A. Lange & Söhne", ref: "403.035", price: "$72,000", 
+              details: "Flyback chronograph with big date, platinum case.", 
+              type: "Chronograph", material: "Platinum", link: "#" }
+        ];
+
+        // Improved search functionality with debouncing
+        let searchTimeout;
+        function searchWatches() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const brandFilter = document.querySelector('#brandFilters button.active')?.dataset.brand || 'all';
+            
+            clearTimeout(searchTimeout);
+            
+            document.getElementById('loadingSpinner').classList.remove('hidden');
+            document.getElementById('searchText').textContent = 'Searching...';
+            
+            searchTimeout = setTimeout(() => {
+                const filtered = watchDatabase.filter(watch => {
+                    const matchesSearch = 
+                        watch.name.toLowerCase().includes(query) || 
+                        watch.brand.toLowerCase().includes(query) ||
+                        watch.ref.toLowerCase().includes(query) ||
+                        watch.details.toLowerCase().includes(query);
+                    const matchesBrand = brandFilter === 'all' || watch.brand.toLowerCase() === brandFilter;
+                    return matchesSearch && matchesBrand;
+                });
+                
+                displayWatches(filtered);
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                document.getElementById('searchText').textContent = 'Search';
+                document.getElementById('resultsCount').textContent = `${filtered.length} watches`;
+                document.getElementById('watchCount').textContent = `Showing ${filtered.length} of ${watchDatabase.length} watches`;
+                
+                // Toggle clear button
+                document.getElementById('clearSearch').classList.toggle('hidden', !query);
+            }, 300);
+        }
+
+        // Proper brand filter activation
+        document.getElementById('brandFilters').addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                document.querySelectorAll('#brandFilters button').forEach(btn => {
+                    btn.classList.remove('active', 'bg-cognac', 'text-white');
+                    btn.classList.add('bg-midnight/5', 'text-midnight/80');
+                });
+                e.target.classList.add('active', 'bg-cognac', 'text-white');
+                searchWatches();
+            }
+        });
+
+        // Clear search functionality
+        document.getElementById('clearSearch').addEventListener('click', () => {
+            document.getElementById('searchInput').value = '';
+            searchWatches();
+        });
+
+        // Scroll to top
+        document.getElementById('toTop').addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Initialize brand filters on load
+        const initBrandFilters = () => {
+            const brandContainer = document.getElementById('brandFilters');
+            const brands = [...new Set(watchDatabase.map(w => w.brand))].sort();
+            
+            brands.forEach(brand => {
+                const button = document.createElement('button');
+                button.className = 'brand-pill text-xs px-3 py-1 rounded-full bg-midnight/5 text-midnight/80 border border-midnight/10';
+                button.dataset.brand = brand.toLowerCase();
+                button.textContent = brand;
+                brandContainer.insertBefore(button, brandContainer.lastElementChild);
+            });
+        };
+
+        // Handle empty states better in displayWatches
+        const displayWatches = (watches) => {
+            const container = document.getElementById('watchContainer');
+            
+            if (watches.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-3 text-center py-20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-midnight/20 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h4 class="text-lg font-medium text-midnight/70 mb-1">No watches found</h4>
+                        <p class="text-sm text-midnight/40">Try adjusting your search or filter criteria</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = watches.map(watch => `
+                <div class="watch-card bg-white rounded-lg shadow-sm overflow-hidden border border-white/70 hover:border-cognac/20">
+                    <div class="p-5 h-full flex flex-col">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="text-lg font-medium text-midnight">${watch.name}</h3>
+                                <p class="text-sm text-cognac font-medium">${watch.brand}</p>
+                            </div>
+                            <span class="bg-midnight/5 text-midnight/60 text-xs px-2 py-1 rounded">${watch.ref}</span>
+                        </div>
+                        <div class="mb-4 flex-grow">
+                            <p class="text-midnight/70 text-sm mb-2">${watch.details}</p>
+                            <div class="flex space-x-2 mt-3">
+                                <span class="text-xs px-2 py-1 bg-midnight/5 rounded">${watch.type}</span>
+                                <span class="text-xs px-2 py-1 bg-midnight/5 rounded">${watch.material}</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center mt-auto pt-3 border-t border-midnight/5">
+                            <span class="text-cognac font-medium">${watch.price}</span>
+                            <a href="${watch.link}" class="text-xs font-medium text-midnight/60 hover:text-cognac transition-colors flex items-center">
+                                Details
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            initBrandFilters();
+            document.getElementById('searchInput').addEventListener('input', searchWatches);
+            document.getElementById('searchButton').addEventListener('click', searchWatches);
+            
+            // Load initial data after a slight delay for better perceived performance
+            setTimeout(() => {
+                displayWatches(watchDatabase);
+                document.getElementById('resultsCount').textContent = `${watchDatabase.length} watches`;
+                document.getElementById('watchCount').textContent = `Showing ${watchDatabase.length} of ${watchDatabase.length} watches`;
+            }, 500);
+        });
+    </script>
+</body>
+</html>
